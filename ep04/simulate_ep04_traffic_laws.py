@@ -58,8 +58,8 @@ def run_traffic_test(mode: str) -> dict:
         sx, sz, tx, tz, byaw = LANES[d]
         cars.append({
             "id": i, "is_norm": is_norm, "dir": d, "sh": sh,
-            "x": (sx + sh) if d < 2 else (sx + q * 1.35 * (1 if d == 2 else -1)),
-            "z": (sz + q * 1.35 * (1 if d == 0 else -1)) if d < 2 else (sz + sh),
+            "x": max(-9.1, min(9.1, (sx + sh) if d < 2 else (sx + q * 1.35 * (1 if d == 2 else -1)))),
+            "z": max(-9.1, min(9.1, (sz + q * 1.35 * (1 if d == 0 else -1)) if d < 2 else (sz + sh))),
             "tx": (tx + sh) if d < 2 else tx,
             "tz": tz if d < 2 else (tz + sh),
             "vx": 0.0, "vz": 0.0, "crash_t": 0,
@@ -109,24 +109,30 @@ def run_traffic_test(mode: str) -> dict:
                 if red and app:
                     brake = True
 
-            spd = (0.185 if c["is_norm"] else 0.235) * SPEED_MULTIPLIER
+            base_spd = (0.185 if c["is_norm"] else (0.235 if mode in ("gen_35", "gen_1") else 0.215)) * SPEED_MULTIPLIER
             if mode == "gen_1":
                 w = math.sin(step * 0.15 + c["id"] * 1.9) * 0.42
                 sx_v, sz_v = ux * math.cos(w) - uz * math.sin(w), ux * math.sin(w) + uz * math.cos(w)
-            elif mode in ("gen_120", "roundabout") and rc < 3.05:
-                rr = max(0.4, rc)
-                tx_v, tz_v = c["z"] / rr, -c["x"] / rr
-                ring_r = 1.78 if has_island else 1.58
-                rx_v, rz_v = tx_v + (c["x"] / rr) * (ring_r - rr) * 0.52, tz_v + (c["z"] / rr) * (ring_r - rr) * 0.52
-                w_ex = 0.80 if (c["x"] * ux + c["z"] * uz) > -0.15 else 0.28
-                sx_v, sz_v = rx_v * (1 - w_ex) + ux * w_ex, rz_v * (1 - w_ex) + uz * w_ex
-                sl = math.hypot(sx_v, sz_v) + 1e-5
-                sx_v, sz_v = sx_v / sl, sz_v / sl
-                spd = (0.35 if has_island else 0.27) * SPEED_MULTIPLIER
+                spd = (0.05 * SPEED_MULTIPLIER) if (c["is_norm"] and brake) else base_spd
+            elif mode in ("gen_120", "roundabout"):
+                if rc < 3.05:
+                    rr = max(0.4, rc)
+                    tx_v, tz_v = c["z"] / rr, -c["x"] / rr
+                    ring_r = 1.78 if has_island else 1.58
+                    rx_v, rz_v = tx_v + (c["x"] / rr) * (ring_r - rr) * 0.52, tz_v + (c["z"] / rr) * (ring_r - rr) * 0.52
+                    w_ex = 0.80 if (c["x"] * ux + c["z"] * uz) > -0.15 else 0.28
+                    sx_v, sz_v = rx_v * (1 - w_ex) + ux * w_ex, rz_v * (1 - w_ex) + uz * w_ex
+                    sl = math.hypot(sx_v, sz_v) + 1e-5
+                    sx_v, sz_v = sx_v / sl, sz_v / sl
+                else:
+                    sx_v, sz_v = ux, uz
+                spd = (0.04 if brake else (0.35 if has_island else 0.27)) * SPEED_MULTIPLIER
             else:
                 sx_v, sz_v = ux, uz
-            if brake and not (mode == "gen_35" and not c["is_norm"]):
-                spd = 0.0
+                if mode == "gen_35" and not c["is_norm"]:
+                    spd = 0.265 * SPEED_MULTIPLIER
+                else:
+                    spd = 0.0 if brake else base_spd
             c["vx"] = c["vx"] * 0.52 + sx_v * spd * 0.48
             c["vz"] = c["vz"] * 0.52 + sz_v * spd * 0.48
             c["x"], c["z"] = project_road(c["x"] + c["vx"], c["z"] + c["vz"], has_island)

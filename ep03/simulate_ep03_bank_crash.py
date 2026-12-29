@@ -67,11 +67,11 @@ def run_bank_round(genomes, roles, rng, gen_num, mode="unregulated"):
         for a in agents:
             if not a["alive"]:
                 continue
-            ponzi_freeze = (not reserve_on) and gen_num >= 60 and vault <= 15.0 and step > 75
-            upkeep = 0.12 if reserve_on else (1.55 if (bailout_on or ponzi_freeze) and a["id"] >= 3 else 0.28)
+            ponzi_freeze = (not reserve_on) and gen_num >= 60 and vault <= 15.0 and step > 65
+            upkeep = 0.12 if reserve_on else (2.45 if (bailout_on or ponzi_freeze) and a["id"] >= 3 else 0.28)
             a["cash"] -= upkeep
             if a["cash"] <= 2.0 and a["dep"] > 0:
-                if vault >= 20.0:
+                if vault >= 20.0 and not ponzi_freeze:
                     w = min(a["dep"], vault, 40.0)
                     a["dep"] -= w
                     vault -= w
@@ -83,11 +83,13 @@ def run_bank_round(genomes, roles, rng, gen_num, mode="unregulated"):
                     a["cash"] = 35.0
                 else:
                     a["cash"] = 0.0
+                    a["dep"] = 0.0
+                    a["shops"] = 0
                     a["alive"] = False
                     continue
 
             # Work & Save vs Borrow
-            a["cash"] += 1.5 if ponzi_freeze else 16.0
+            a["cash"] += 0.45 if (ponzi_freeze or (bailout_on and a["id"] >= 3 and step > 55)) else 16.0
             if a["role"] == "norm" and a["cash"] > 35.0:
                 dp = a["cash"] - 14.0
                 a["cash"] -= dp
@@ -110,8 +112,10 @@ def run_bank_round(genomes, roles, rng, gen_num, mode="unregulated"):
                 loan_sig, build_sig, _ = forward_brain(genomes[a["id"]], inp)
                 floor = total_deposits * PROTECTED_RESERVE_PCT if reserve_on else 0.0
                 has_collat = (not reserve_on) or (a["debt"] < 90 or a["shops"] > 0)
-                if (loan_sig > 0.15 or (gen_num >= 45 and not reserve_on)) and (vault - floor) > 35.0 and has_collat:
-                    ln = min(vault - floor, 130.0 if not reserve_on else 75.0)
+                loan_thresh = 0.78 if gen_num < 15 else (0.48 if gen_num < 50 else 0.15)
+                can_borrow_step = (step % 8 == 0) if gen_num < 45 else True
+                if can_borrow_step and (loan_sig > loan_thresh or (gen_num >= 60 and not reserve_on)) and (vault - floor) > 35.0 and has_collat:
+                    ln = min(vault - floor, (45.0 if gen_num < 45 else 140.0) if not reserve_on else 65.0)
                     vault -= ln
                     if not reserve_on and gen_num >= 60:
                         agents[a["id"] % 3]["cash"] += ln * 0.88
