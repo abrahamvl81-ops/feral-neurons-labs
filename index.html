@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feral Neurons — Open-Source AI Simulation Labs</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 10%, #13233F 0%, #070B14 70%);
+      color: #F8FAFC;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 40px 20px 64px;
+    }
+    .container { max-width: 1060px; margin: 0 auto; }
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      padding-bottom: 38px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .logo {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      border: 4px solid #38BDF8;
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.45);
+    }
+    .tag {
+      color: #38BDF8;
+      font-family: Consolas, monospace;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 1.8px;
+    }
+    h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 900; line-height: 1.08; }
+    h1 span { color: #FF2E63; }
+    .lead { max-width: 680px; color: #CBD5E1; font-size: 18px; line-height: 1.5; }
+    .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-yt { background: #FF2E63; color: #FFF; box-shadow: 0 8px 24px rgba(255,46,99,0.45); }
+    .btn-gh { background: #1E293B; color: #F8FAFC; border: 2px solid #38BDF8; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 26px;
+      margin-top: 40px;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 2.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 24px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.6);
+    }
+    .card.ep2 { border-color: rgba(255, 46, 99, 0.55); }
+    .ep-pill {
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38BDF8;
+      margin-bottom: 10px;
+    }
+    .card.ep2 .ep-pill { background: rgba(255, 46, 99, 0.18); color: #FF2E63; }
+    .card h2 { font-size: 24px; font-weight: 900; line-height: 1.22; }
+    .card p { color: #CBD5E1; font-size: 15.5px; line-height: 1.5; margin-top: 10px; }
+    .specs {
+      background: #090D16;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: #FACC15;
+      line-height: 1.6;
+    }
+    .card-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-play {
+      flex: 1;
+      justify-content: center;
+      background: #22C55E;
+      color: #052E16;
+      border-radius: 14px;
+      padding: 13px 16px;
+    }
+    .btn-code {
+      justify-content: center;
+      background: #1E293B;
+      color: #E2E8F0;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      padding: 13px 16px;
+    }
+    footer {
+      text-align: center;
+      margin-top: 54px;
+      color: #64748B;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <img class="logo" src="assets/logo.png" alt="Feral Neurons Logo" />
+      <div class="tag">@FERALNEURONS • OPEN SIMULATION LABS</div>
+      <h1>TINY AI BRAINS. <span>ZERO MORAL RULES.</span></h1>
+      <p class="lead">
+        Play every neuroevolution experiment from our YouTube channel directly in your browser or download the zero-dependency Python source code to test your own laws!
+      </p>
+      <div class="hero-btns">
+        <a class="btn btn-yt" href="https://www.youtube.com/@FeralNeurons?sub_confirmation=1" target="_blank" rel="noopener">
+          🔔 Subscribe on YouTube (@FeralNeurons)
+        </a>
+        <a class="btn btn-gh" href="https://github.com/abrahamvl81-ops/feral-neurons-labs" target="_blank" rel="noopener">
+          ⭐ Star Repository &amp; Python Code
+        </a>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- EPISODE 02 -->
+      <article class="card ep2">
+        <div>
+          <span class="ep-pill">EXPERIMENT #02 • CRIME &amp; CORRUPTION</span>
+          <h2>🚓🕴️ The "STEAL" Button &amp; Police Mafia</h2>
+          <p>
+            We gave 30 evolving AIs a button to rob wallets and added 12 armed police officers. Without oversight, the guards surrounded the gold mine and invented a Mafia protection racket. Toggle <strong>Internal Affairs</strong> live!
+          </p>
+        </div>
+        <div class="specs">
+          • Brains: 48 Agents (139 Neural Weights)<br />
+          • Roles: 6 Honest Norm • 30 Citizens • 12 Police<br />
+          • Rule Twist: Internal Affairs (+$38 / -$55 Fine)
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-play" href="ep02/">▶ Play Live Simulator</a>
+          <a class="btn btn-code" href="https://github.com/abrahamvl81-ops/feral-neurons-labs/tree/main/ep02" target="_blank" rel="noopener">🐍 Python Kit</a>
+        </div>
+      </article>
+
+      <!-- EPISODE 01 -->
+      <article class="card">
+        <div>
+          <span class="ep-pill">EXPERIMENT #01 • REAL ESTATE &amp; MONOPOLY</span>
+          <h2>🏙️🎩 48 AIs, $50 &amp; Landlord Feudalism</h2>
+          <p>
+            48 blank brains dropped into an empty 20-lot city with $50 each. By Generation 120, 3 landlord dynasties bought every street lot and bankrupted honest worker Norm. Toggle the <strong>Mansion Tax &amp; Citizen Dividend</strong> live!
+          </p>
+        </div>
+        <div class="specs">
+          • Brains: 48 Agents (129 Neural Weights)<br />
+          • City: 20 Real Estate Lots ($115 Buy / $28 Rent)<br />
+          • Rule Twist: Progressive Mansion Tax + Dividend
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-play" href="ep01/">▶ Play Live Simulator</a>
+          <a class="btn btn-code" href="https://github.com/abrahamvl81-ops/feral-neurons-labs/tree/main/ep01" target="_blank" rel="noopener">🐍 Python Kit</a>
+        </div>
+      </article>
+    </main>
+
+    <footer>
+      Built with Python Neuroevolution • Official Open-Source Companion Repo for <strong>@FeralNeurons</strong> on YouTube.
+    </footer>
+  </div>
+</body>
+</html>

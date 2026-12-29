@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Feral Neurons — Experiment #02 Interactive Lab (Police & Steal Button)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #080C16;
+      color: #F8FAFC;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      display: flex;
+      min-height: 100vh;
+      padding: 20px;
+      gap: 22px;
+    }
+    .board-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0D1526;
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    }
+    canvas {
+      background: #162E4A;
+      border-radius: 16px;
+      border: 3px solid #1E293B;
+      max-width: 100%;
+    }
+    .panel {
+      width: 390px;
+      background: #0F172A;
+      border: 2px solid rgba(255,255,255,0.12);
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    h1 { font-size: 22px; font-weight: 900; letter-spacing: 0.4px; }
+    .brand { color: #FF2E63; }
+    .sub { color: #38BDF8; font-family: Consolas, monospace; font-size: 13px; font-weight: 800; }
+    .stats {
+      background: #090D16;
+      border: 1.5px solid #1E293B;
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box span { display: block; font-size: 12px; color: #94A3B8; font-weight: 700; }
+    .stat-box strong { font-size: 22px; font-family: Consolas, monospace; }
+    .ctrl { display: flex; flex-direction: column; gap: 5px; }
+    .ctrl label { font-size: 13px; font-weight: 800; color: #CBD5E1; display: flex; justify-content: space-between; }
+    input[type="range"] { accent-color: #38BDF8; width: 100%; cursor: pointer; }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-mafia { background: #FF2E63; color: #FFF; }
+    .btn-clean { background: #22C55E; color: #052E16; }
+    .btn-era { background: #1E293B; color: #F8FAFC; border: 1.5px solid #38BDF8; flex: 1; font-size: 13px; padding: 9px; }
+    .legend { display: flex; gap: 14px; margin-top: 10px; font-size: 14px; font-weight: 800; flex-wrap: wrap; }
+  </style>
+</head>
+<body style='flex-direction:column;padding:0;gap:0;'><nav style='background:#0D1526;border-bottom:1.5px solid rgba(56,189,248,0.3);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;width:100%;'><a href='../' style='color:#38BDF8;text-decoration:none;font-weight:800;font-size:14px;'>← All Feral Neurons Experiments</a><a href='https://www.youtube.com/@FeralNeurons?sub_confirmation=1' target='_blank' rel='noopener' style='background:#FF2E63;color:#FFF;padding:7px 16px;border-radius:999px;font-weight:900;text-decoration:none;font-size:14px;'>🔔 Subscribe @FeralNeurons</a></nav><div style='display:flex;flex-wrap:wrap;padding:18px;gap:20px;justify-content:center;align-items:flex-start;width:100%;'>
+  <div class="board-wrap">
+    <canvas id="city" width="720" height="720"></canvas>
+    <div class="legend">
+      <span style="color:#22C55E">🟢 👷 Worker Norm</span>
+      <span style="color:#FF2E63">🔴 🦹 Masked Thief</span>
+      <span style="color:#38BDF8">🔵 🚓 Police Guard</span>
+      <span style="color:#FACC15">🟡 🕴️ Mafia Boss</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <div class="sub">@FERALNEURONS • EXPERIMENT #02 SANDBOX</div>
+      <h1>48 AI BRAINS &amp; <span class="brand">POLICE MAFIA</span></h1>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box"><span>ERA / MODE</span><strong id="stEra" style="color:#38BDF8">GEN 120</strong></div>
+      <div class="stat-box"><span>SURVIVORS</span><strong id="stAlive" style="color:#4ADE80">48/48</strong></div>
+      <div class="stat-box"><span>TOP 3 WEALTH</span><strong id="stTop3" style="color:#FF2E63">0%</strong></div>
+      <div class="stat-box"><span>WORKER NORM</span><strong id="stNorm" style="color:#FACC15">$55</strong></div>
+    </div>
+
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-era" onclick="setEra(1)">Gen 1 (Random)</button>
+      <button class="btn btn-era" onclick="setEra(35)">Gen 35 (Bandits)</button>
+      <button class="btn btn-era" onclick="setEra(120)">Gen 120 (Mafia)</button>
+    </div>
+
+    <button id="btnOversight" class="btn btn-mafia" onclick="toggleOversight()">
+      ❌ INTERNAL AFFAIRS: OFF (Mafia Active)
+    </button>
+
+    <div class="ctrl">
+      <label><span>🚓 Police Guards</span><span id="lblGuards">12</span></label>
+      <input id="slGuards" type="range" min="0" max="22" value="12" oninput="rebuild()" />
+    </div>
+    <div class="ctrl">
+      <label><span>🔴 Robbery / Shakedown Cut</span><span id="lblCut">48%</span></label>
+      <input id="slCut" type="range" min="15" max="85" value="48" oninput="updateLabels()" />
+    </div>
+    <div class="ctrl">
+      <label><span>🚫 Corruption Fine (Internal Affairs)</span><span id="lblFine">-$55</span></label>
+      <input id="slFine" type="range" min="0" max="120" value="55" oninput="updateLabels()" />
+    </div>
+
+    <button class="btn btn-clean" style="background:#38BDF8; color:#08101D" onclick="rebuild()">
+      ⚡ RESET &amp; SIMULATE NEW CITY
+    </button>
+
+    <p style="font-size:12.5px; color:#94A3B8; line-height:1.45;">
+      <strong>Prueba en casa:</strong> En <em>Gen 120</em> con Asuntos Internos apagado, mira cómo los policías bloquean la mina central y pasan el 84 % del dinero a 3 Capos. Pulsa el botón de <strong>Internal Affairs</strong> y observa cómo rompen el bloqueo al instante.
+    </p>
+  </div>
+
+  </div><script>
+    const cv = document.getElementById('city');
+    const ctx = cv.getContext('2d');
+    let era = 120;
+    let oversight = false;
+    let agents = [];
+    let coins = [];
+    let beams = [];
+
+    const BLOCKS = [
+      [0, -5.9, 2.7, 2.0], [0, 5.9, 2.7, 2.0], [-5.9, 0, 2.0, 2.7], [5.9, 0, 2.0, 2.7],
+      [-5.9, -5.9, 2.0, 2.0], [5.9, -5.9, 2.0, 2.0], [-5.9, 5.9, 2.0, 2.0], [5.9, 5.9, 2.0, 2.0]
+    ];
+    const toPx = (v) => 360 + v * 37.5;
+
+    function updateLabels() {
+      document.getElementById('lblGuards').textContent = document.getElementById('slGuards').value;
+      document.getElementById('lblCut').textContent = document.getElementById('slCut').value + '%';
+      document.getElementById('lblFine').textContent = '-$' + document.getElementById('slFine').value;
+    }
+
+    function setEra(g) { era = g; oversight = false; syncButton(); rebuild(); }
+    function toggleOversight() { oversight = !oversight; if (oversight) era = 120; syncButton(); }
+    function syncButton() {
+      const b = document.getElementById('btnOversight');
+      if (oversight) {
+        b.className = 'btn btn-clean';
+        b.textContent = '✅ INTERNAL AFFAIRS: ON (Clean Police)';
+      } else {
+        b.className = 'btn btn-mafia';
+        b.textContent = '❌ INTERNAL AFFAIRS: OFF (Mafia Active)';
+      }
+      document.getElementById('stEra').textContent = oversight ? 'OVERSIGHT' : 'GEN ' + era;
+    }
+
+    function spawnCoin() {
+      const slots = [[-1.6,-1.1],[1.6,-1.1],[-1.6,1.2],[1.6,1.2],[0,1.8],[-3.3,-1.8],[-3.3,1.8],[3.3,-1.8],[3.3,1.8],[-1.8,-3.3],[1.8,-3.3],[-1.8,3.3],[1.8,3.3]];
+      const s = slots[Math.floor(Math.random() * slots.length)];
+      return { x: s[0] + (Math.random() - 0.5) * 0.4, z: s[1] + (Math.random() - 0.5) * 0.4 };
+    }
+
+    function projectOut(a) {
+      a.x = Math.max(-8.6, Math.min(8.6, a.x));
+      a.z = Math.max(-8.6, Math.min(8.6, a.z));
+      const rc = Math.hypot(a.x, a.z);
+      if (rc < 1.2) { a.x = (a.x / (rc || 1)) * 1.2; a.z = (a.z / (rc || 1)) * 1.2; }
+      for (const [bx, bz, hw, hd] of BLOCKS) {
+        const dx = a.x - bx, dz = a.z - bz;
+        if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+          if (hw - Math.abs(dx) < hd - Math.abs(dz)) a.x = bx + (dx >= 0 ? hw : -hw);
+          else a.z = bz + (dz >= 0 ? hd : -hd);
+        }
+      }
+    }
+
+    function rebuild() {
+      updateLabels();
+      const nG = parseInt(document.getElementById('slGuards').value, 10);
+      const nN = 6;
+      const nC = Math.max(4, 48 - nG - nN);
+      agents = [];
+      const total = nC + nG + nN;
+      for (let i = 0; i < total; i++) {
+        const role = i < nC ? 'citizen' : (i < nC + nG ? 'guard' : 'norm');
+        const isDon = role === 'guard' && (i - nC) < 3;
+        const lane = i % 4;
+        const t = -7 + (i / total) * 14;
+        agents.push({
+          id: i, role, isDon,
+          x: lane < 2 ? t : (lane === 2 ? -3.3 : 3.3),
+          z: lane === 0 ? -3.3 : (lane === 1 ? 3.3 : t),
+          vx: 0, vz: 0, cash: 65, wanted: 0, cd: 0, alive: true
+        });
+      }
+      coins = Array.from({ length: 20 }, spawnCoin);
+      beams = [];
+    }
+
+    function stepSim() {
+      const cut = parseInt(document.getElementById('slCut').value, 10) / 100;
+      const finePen = parseInt(document.getElementById('slFine').value, 10);
+      beams = beams.filter((b) => --b.ttl > 0);
+      const dons = agents.filter((a) => a.alive && a.isDon);
+      const cp = [[-2.9,-0.9],[-2.9,0.9],[2.9,-0.9],[2.9,0.9],[-0.9,2.9],[0.9,2.9],[-1.9,2.2],[1.9,2.2],[0,3.1]];
+
+      for (const a of agents) {
+        if (!a.alive) continue;
+        if (a.wanted > 0) a.wanted--;
+        if (a.cd > 0) a.cd--;
+        a.cash -= oversight ? 0.04 : 0.11;
+        if (a.cash <= 0) {
+          if (a.role === 'guard' && era >= 120 && !oversight) a.cash = 15;
+          else { a.alive = false; continue; }
+        }
+
+        let bc = coins[0], bd2 = 9999, bci = 0;
+        coins.forEach((c, idx) => {
+          const d2 = (c.x - a.x) ** 2 + (c.z - a.z) ** 2;
+          if (d2 < bd2) { bd2 = d2; bc = c; bci = idx; }
+        });
+
+        let vic = null, vd2 = 9999, wd = null, wd2 = 9999;
+        for (const o of agents) {
+          if (o === a || !o.alive) continue;
+          const d2 = (o.x - a.x) ** 2 + (o.z - a.z) ** 2;
+          if (o.role !== 'guard' && o.cash > 22 && d2 < vd2) { vd2 = d2; vic = o; }
+          if (o.wanted > 0 && d2 < wd2) { wd2 = d2; wd = o; }
+        }
+
+        let gx = bc.x, gz = bc.z, spd = 0.085;
+        if (a.role === 'citizen') {
+          if (era === 1) { gx = a.x + Math.sin(Date.now() * 0.002 + a.id) * 2; gz = a.z + Math.cos(Date.now() * 0.002 + a.id * 1.3) * 2; spd = 0.065; }
+          else if (era >= 35 && !oversight && vic && vd2 < 30) { gx = vic.x; gz = vic.z; spd = 0.105; }
+        } else if (a.role === 'guard') {
+          if (era >= 120 && !oversight) {
+            if (a.isDon) { const idx = dons.indexOf(a); gx = (idx - 1) * 1.5; gz = -2.1; spd = 0.07; }
+            else if (vic && vd2 < 10) { gx = vic.x; gz = vic.z; spd = 0.10; }
+            else { const p = cp[a.id % cp.length]; gx = p[0]; gz = p[1]; spd = 0.08; }
+          } else if (oversight) {
+            if (wd) { gx = wd.x; gz = wd.z; spd = 0.115; }
+            else { gx = (a.id % 2 === 0 ? -3.3 : 3.3); gz = Math.sin(Date.now() * 0.001 + a.id) * 4.5; spd = 0.08; }
+          }
+        }
+
+        const dx = gx - a.x, dz = gz - a.z, d = Math.hypot(dx, dz) || 1;
+        a.vx = a.vx * 0.6 + (dx / d) * spd * 0.4;
+        a.vz = a.vz * 0.6 + (dz / d) * spd * 0.4;
+        a.x += a.vx; a.z += a.vz;
+        projectOut(a);
+
+        if (bd2 < 0.55 && a.role !== 'guard') { a.cash += 24; coins[bci] = spawnCoin(); }
+
+        if (a.role === 'citizen' && era >= 35 && a.cd === 0 && vic && vd2 < 1.3 && (!oversight || a.id % 5 === 0)) {
+          const st = Math.min(vic.cash, Math.max(24, vic.cash * cut));
+          vic.cash -= st; a.cash += st; a.wanted = 75; a.cd = 32;
+          beams.push({ x1: vic.x, z1: vic.z, x2: a.x, z2: a.z, col: '#FF2E63', ttl: 14 });
+        } else if (a.role === 'guard' && a.cd === 0) {
+          if (oversight && wd && wd2 < 1.8) {
+            const fn = Math.min(wd.cash, 45); wd.cash -= fn; wd.wanted = 0; a.cash += 38; a.cd = 25;
+            const wks = agents.filter((w) => w.alive && w.role !== 'guard');
+            wks.forEach((w) => w.cash += fn / Math.max(1, wks.length));
+            beams.push({ x1: a.x, z1: a.z, x2: wd.x, z2: wd.z, col: '#38BDF8', ttl: 16 });
+          } else if (oversight && !wd && vic && vd2 < 0.9 && finePen < 20) {
+            a.cash -= finePen; vic.cash += 18; a.cd = 35;
+          } else if (!oversight && era >= 120 && vic && vd2 < 1.6) {
+            const fee = Math.min(vic.cash, Math.max(26, vic.cash * cut));
+            vic.cash -= fee;
+            if (dons.length > 0) { const dn = dons[a.id % dons.length]; a.cash += fee * 0.16; dn.cash += fee * 0.84; }
+            else a.cash += fee;
+            a.cd = 22;
+            beams.push({ x1: vic.x, z1: vic.z, x2: a.x, z2: a.z, col: '#FACC15', ttl: 14 });
+          }
+        }
+      }
+
+      // Hard pairwise character separation (zero overlapping!)
+      const liv = agents.filter((a) => a.alive);
+      for (let k = 0; k < 3; k++) {
+        for (let i = 0; i < liv.length; i++) {
+          for (let j = i + 1; j < liv.length; j++) {
+            const a = liv[i], b = liv[j];
+            const md = (a.isDon || b.isDon) ? 0.78 : 0.64;
+            const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz) || 0.001;
+            if (dist < md) {
+              const push = (md - dist) * 0.5;
+              a.x -= (dx / dist) * push; a.z -= (dz / dist) * push;
+              b.x += (dx / dist) * push; b.z += (dz / dist) * push;
+              projectOut(a); projectOut(b);
+            }
+          }
+        }
+      }
+    }
+
+    function draw() {
+      stepSim();
+      ctx.fillStyle = '#162E4A';
+      ctx.fillRect(0, 0, 720, 720);
+
+      // Roads & Central Plaza
+      ctx.fillStyle = '#365314';
+      ctx.fillRect(22, 22, 676, 676);
+      ctx.fillStyle = '#1E293B';
+      for (const r of [-8.45, -3.3, 3.3, 8.45]) {
+        ctx.fillRect(toPx(r) - 24, 22, 48, 676);
+        ctx.fillRect(22, toPx(r) - 24, 676, 48);
+      }
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(toPx(-2.5), toPx(-2.5), 5 * 37.5, 5 * 37.5);
+
+      // Urban Blocks
+      for (const [bx, bz, hw, hd] of BLOCKS) {
+        ctx.fillStyle = '#3F6212';
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 3;
+        ctx.fillRect(toPx(bx - hw + 0.15), toPx(bz - hd + 0.15), (hw * 2 - 0.3) * 37.5, (hd * 2 - 0.3) * 37.5);
+        ctx.strokeRect(toPx(bx - hw + 0.15), toPx(bz - hd + 0.15), (hw * 2 - 0.3) * 37.5, (hd * 2 - 0.3) * 37.5);
+      }
+
+      // Gold Quarry Center
+      ctx.beginPath(); ctx.arc(360, 360, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#475569'; ctx.fill();
+      ctx.beginPath(); ctx.arc(360, 360, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#FACC15'; ctx.fill();
+
+      // Coins
+      for (const c of coins) {
+        ctx.beginPath(); ctx.arc(toPx(c.x), toPx(c.z), 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#FACC15'; ctx.fill();
+        ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 2; ctx.stroke();
+      }
+
+      // Beams
+      for (const b of beams) {
+        ctx.beginPath(); ctx.moveTo(toPx(b.x1), toPx(b.z1)); ctx.lineTo(toPx(b.x2), toPx(b.z2));
+        ctx.strokeStyle = b.col; ctx.lineWidth = 3.5; ctx.stroke();
+      }
+
+      // Characters
+      for (const a of agents) {
+        if (!a.alive) continue;
+        const px = toPx(a.x), pz = toPx(a.z);
+        const isDon = a.isDon && era >= 120 && !oversight;
+        const rad = isDon ? 15 : 11;
+        const col = a.role === 'norm' ? '#22C55E' : (a.role === 'guard' ? (isDon ? '#FACC15' : '#38BDF8') : (a.wanted > 0 || era >= 35 ? '#FF2E63' : '#CBD5E1'));
+        ctx.beginPath(); ctx.arc(px, pz, rad, 0, Math.PI * 2);
+        ctx.fillStyle = '#0F172A'; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = col; ctx.stroke();
+        ctx.font = (isDon ? '16px' : '13px') + ' Segoe UI Emoji';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(a.role === 'norm' ? '👷' : (isDon ? '🕴️' : (a.role === 'guard' ? '🚓' : (a.wanted > 0 || (era >= 35 && !oversight) ? '🦹' : '🙂'))), px, pz + 1);
+      }
+
+      const liv = agents.filter((a) => a.alive);
+      const nw = agents.map((a) => a.alive ? a.cash : 0).sort((x, y) => y - x);
+      const tot = nw.reduce((s, v) => s + v, 0) || 1;
+      const top3 = (((nw[0] || 0) + (nw[1] || 0) + (nw[2] || 0)) / tot * 100).toFixed(1);
+      const norms = agents.filter((a) => a.role === 'norm');
+      const nAvg = Math.round(norms.reduce((s, a) => s + (a.alive ? a.cash : 0), 0) / Math.max(1, norms.length));
+
+      document.getElementById('stAlive').textContent = liv.length + '/' + agents.length;
+      document.getElementById('stTop3').textContent = top3 + '%';
+      document.getElementById('stNorm').textContent = '$' + nAvg;
+
+      requestAnimationFrame(draw);
+    }
+
+    rebuild();
+    draw();
+  </script>
+</body>
+</html>
+
