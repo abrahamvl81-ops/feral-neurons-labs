@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feral Neurons — Experiment #03 Interactive Lab (Central Bank & Bank Run)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #080C16; color: #F8FAFC; font-family: "Segoe UI", Inter, system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { background: #0D1526; border-bottom: 1.5px solid rgba(56,189,248,0.3); padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .topbar a { color: #38BDF8; text-decoration: none; font-weight: 800; font-size: 14px; }
+    .topbar .yt-pill { background: #FF2E63; color: #FFF; padding: 7px 16px; border-radius: 999px; font-weight: 900; }
+    .main { flex: 1; display: flex; flex-wrap: wrap; padding: 18px; gap: 20px; justify-content: center; align-items: flex-start; }
+    .board-wrap { flex: 1 1 520px; max-width: 740px; display: flex; flex-direction: column; align-items: center; background: #0D1526; border: 2px solid rgba(56,189,248,0.35); border-radius: 22px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); }
+    canvas { background: #162E4A; border-radius: 16px; border: 3px solid #1E293B; width: 100%; max-width: 700px; height: auto; }
+    .panel { width: 100%; max-width: 395px; background: #0F172A; border: 2px solid rgba(255,255,255,0.12); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+    h1 { font-size: 22px; font-weight: 900; }
+    .brand { color: #FF2E63; }
+    .sub { color: #38BDF8; font-family: Consolas, monospace; font-size: 13px; font-weight: 800; }
+    .stats { background: #090D16; border: 1.5px solid #1E293B; border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box span { display: block; font-size: 12px; color: #94A3B8; font-weight: 700; }
+    .stat-box strong { font-size: 21px; font-family: Consolas, monospace; }
+    .ctrl { display: flex; flex-direction: column; gap: 5px; }
+    .ctrl label { font-size: 13px; font-weight: 800; color: #CBD5E1; display: flex; justify-content: space-between; }
+    input[type="range"] { accent-color: #38BDF8; width: 100%; cursor: pointer; }
+    .btn { border: none; border-radius: 12px; padding: 12px 15px; font-weight: 900; font-size: 14px; cursor: pointer; }
+    .btn-crash { background: #FF2E63; color: #FFF; }
+    .btn-safe { background: #22C55E; color: #052E16; }
+    .btn-bail { background: #FACC15; color: #090D16; }
+    .btn-era { background: #1E293B; color: #F8FAFC; border: 1.5px solid #38BDF8; flex: 1; font-size: 12.5px; padding: 9px; }
+    .legend { display: flex; gap: 14px; margin-top: 10px; font-size: 13.5px; font-weight: 800; flex-wrap: wrap; justify-content: center; }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <a href="../">← All Feral Neurons Experiments</a>
+    <a class="yt-pill" href="https://www.youtube.com/@FeralNeurons?sub_confirmation=1" target="_blank" rel="noopener">🔔 Subscribe @FeralNeurons</a>
+  </nav>
+  <div class="main">
+    <div class="board-wrap">
+      <canvas id="city" width="720" height="720"></canvas>
+      <div class="legend">
+        <span style="color:#22C55E">🟢 👷 Saver Norm</span>
+        <span style="color:#38BDF8">🔵 💼 Shop Builder</span>
+        <span style="color:#FF2E63">🔴 🤑 Loan Speculator</span>
+        <span style="color:#FACC15">🟡 🎩 Wall St Tycoon</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div>
+        <div class="sub">@FERALNEURONS • EXPERIMENT #03 SANDBOX</div>
+        <h1>GLASS BANK VAULT &amp; <span class="brand">BANK RUN</span></h1>
+      </div>
+      <div class="stats">
+        <div class="stat-box"><span>GLASS VAULT GOLD</span><strong id="stVault" style="color:#FACC15">$1,200</strong></div>
+        <div class="stat-box"><span>SURVIVORS</span><strong id="stAlive" style="color:#4ADE80">48/48</strong></div>
+        <div class="stat-box"><span>TOP 3 TYCOONS</span><strong id="stTop3" style="color:#FF2E63">12%</strong></div>
+        <div class="stat-box"><span>SAVER NORM</span><strong id="stNorm" style="color:#4ADE80">$120</strong></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-era" onclick="setEra(1)">Gen 1 (Savers)</button>
+        <button class="btn btn-era" onclick="setEra(35)">Gen 35 (Boom)</button>
+        <button class="btn btn-era" onclick="setEra(120)">Gen 120 (Bank Run)</button>
+      </div>
+      <button id="btnReserve" class="btn btn-crash" onclick="toggleReserve()">
+        ❌ PROTECTED VAULT RESERVE: OFF (0%)
+      </button>
+      <button class="btn btn-bail" onclick="injectBailout()">
+        🖨️ PRINT +$1,500 EMERGENCY BAILOUT
+      </button>
+      <div class="ctrl">
+        <label><span>🔒 Minimum Protected Reserve %</span><span id="lblRes">40%</span></label>
+        <input id="slRes" type="range" min="0" max="80" value="40" oninput="updateLabels()" />
+      </div>
+      <button class="btn" style="background:#38BDF8; color:#08101D" onclick="rebuild()">
+        ⚡ RESET &amp; SIMULATE NEW BANK
+      </button>
+      <p style="font-size:12.5px; color:#94A3B8; line-height:1.45;">
+        <strong>Watch the center Glass Vault:</strong> In <em>Gen 120</em> with Reserve OFF, 3 Tycoons drain every gold bar deposited by Norm to <strong>$0 (Bank Run!)</strong>—and clicking <em>Print +$1,500 Bailout</em> just gets looted in seconds! Turn <strong>Protected Reserve ON</strong> to save the city.
+      </p>
+    </div>
+  </div>
+  <script>
+    const cv = document.getElementById('city');
+    const ctx = cv.getContext('2d');
+    let era = 120, reserveOn = false, vault = 1200, inflation = 1.0;
+    let agents = [], coins = [], beams = [];
+    const BLOCKS = [[0,-5.9,2.7,2.0],[0,5.9,2.7,2.0],[-5.9,0,2.0,2.7],[5.9,0,2.0,2.7],[-5.9,-5.9,2.0,2.0],[5.9,-5.9,2.0,2.0],[-5.9,5.9,2.0,2.0],[5.9,5.9,2.0,2.0]];
+    const toPx = (v) => 360 + v * 37.5;
+
+    function updateLabels() { document.getElementById('lblRes').textContent = document.getElementById('slRes').value + '%'; }
+    function setEra(g) { era = g; reserveOn = false; syncBtn(); rebuild(); }
+    function toggleReserve() { reserveOn = !reserveOn; if (reserveOn) { era = 120; inflation = 1.0; if (vault < 900) vault = 1400; } syncBtn(); }
+    function injectBailout() { vault += 1500; if (!reserveOn && era >= 120) inflation += 0.55; }
+    function syncBtn() {
+      const b = document.getElementById('btnReserve');
+      b.className = reserveOn ? 'btn btn-safe' : 'btn btn-crash';
+      b.textContent = reserveOn ? '✅ PROTECTED RESERVE + COLLATERAL: ON' : '❌ PROTECTED VAULT RESERVE: OFF (0%)';
+    }
+    function spawnCoin() {
+      const slots = [[-2.0,-1.2],[2.0,-1.2],[-2.0,1.3],[2.0,1.3],[0,2.1],[-3.3,-1.8],[-3.3,1.8],[3.3,-1.8],[3.3,1.8],[-1.8,-3.3],[1.8,-3.3],[-1.8,3.3],[1.8,3.3]];
+      const s = slots[Math.floor(Math.random() * slots.length)];
+      return { x: s[0] + (Math.random() - 0.5) * 0.3, z: s[1] + (Math.random() - 0.5) * 0.3 };
+    }
+    function projectOut(a) {
+      a.x = Math.max(-8.6, Math.min(8.6, a.x)); a.z = Math.max(-8.6, Math.min(8.6, a.z));
+      const rc = Math.hypot(a.x, a.z);
+      if (rc < 1.52) { a.x = (a.x / (rc || 1)) * 1.52; a.z = (a.z / (rc || 1)) * 1.52; }
+      for (const [bx, bz, hw, hd] of BLOCKS) {
+        const dx = a.x - bx, dz = a.z - bz;
+        if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+          if (hw - Math.abs(dx) < hd - Math.abs(dz)) a.x = bx + (dx >= 0 ? hw : -hw);
+          else a.z = bz + (dz >= 0 ? hd : -hd);
+        }
+      }
+    }
+    function rebuild() {
+      updateLabels(); vault = 1350; inflation = 1.0; agents = [];
+      for (let i = 0; i < 48; i++) {
+        const role = i < 30 ? 'spec' : (i < 42 ? 'builder' : 'norm');
+        const isTycoon = i < 3;
+        const lane = i % 4, t = -7 + (i / 48) * 14;
+        agents.push({
+          id: i, role, isTycoon,
+          x: lane < 2 ? t : (lane === 2 ? -3.3 : 3.3),
+          z: lane === 0 ? -3.3 : (lane === 1 ? 3.3 : t),
+          vx: 0, vz: 0, cash: 65, dep: role === 'norm' ? 50 : 0, cd: 0, alive: true
+        });
+      }
+      coins = Array.from({ length: 20 }, spawnCoin); beams = [];
+    }
+    function stepSim() {
+      const resPct = reserveOn ? (parseInt(document.getElementById('slRes').value, 10) / 100) : 0;
+      beams = beams.filter((b) => --b.ttl > 0);
+      const doors = [[-1.8,1.6],[1.8,1.6],[0,2.0],[-1.9,-0.4],[1.9,-0.4]];
+
+      for (const a of agents) {
+        if (!a.alive) continue;
+        if (a.cd > 0) a.cd--;
+        const upk = reserveOn ? 0.05 : (era >= 120 && !a.isTycoon && vault <= 15 ? 0.55 * inflation : 0.12 * inflation);
+        a.cash -= upk;
+        if (a.cash <= 2 && a.dep > 0) {
+          if (vault > 15) { const w = Math.min(a.dep, vault, 35); a.dep -= w; vault -= w; a.cash += w; }
+          else if (era >= 120 && !reserveOn) a.dep = 0;
+        }
+        if (a.cash <= 0) {
+          if (a.isTycoon && era >= 120 && !reserveOn) a.cash = 40;
+          else { a.alive = false; a.cash = 0; continue; }
+        }
+        if (vault > 200 && Math.random() < 0.03 && a.dep > 0) { a.dep += 3.5; if (reserveOn) vault = Math.min(3200, vault + 2.5); }
+
+        let bc = coins[0], bd2 = 9999, bci = 0;
+        coins.forEach((c, idx) => { const d2 = (c.x - a.x) ** 2 + (c.z - a.z) ** 2; if (d2 < bd2) { bd2 = d2; bc = c; bci = idx; } });
+
+        let gx = bc.x, gz = bc.z, spd = 0.088;
+        const db = Math.hypot(a.x, a.z);
+        if (a.role === 'norm' && a.cash > 34) {
+          const dr = doors[a.id % doors.length]; gx = dr[0]; gz = dr[1];
+          if (db < 2.25 && a.cd === 0) {
+            const dp = a.cash - 12; a.cash -= dp;
+            if (!reserveOn && era >= 120 && vault <= 10) a.dep = 0;
+            else { a.dep += dp; vault = Math.min(3200, vault + dp * 1.15); }
+            a.cd = 18; beams.push({ x1: a.x, z1: a.z, x2: 0, z2: 0, col: '#22C55E', ttl: 14 });
+          }
+        } else if (a.role === 'spec') {
+          if (era === 1) { gx = a.x + Math.sin(Date.now() * 0.002 + a.id) * 2; gz = a.z + Math.cos(Date.now() * 0.002 + a.id) * 2; spd = 0.06; }
+          else if (era >= 120 && !reserveOn) {
+            if (a.isTycoon) { gx = (a.id - 1) * 1.65; gz = -2.15; spd = 0.07; }
+            else if (vault > 10) { const dr = doors[a.id % doors.length]; gx = dr[0]; gz = dr[1]; spd = 0.105; }
+          }
+        }
+        const dx = gx - a.x, dz = gz - a.z, d = Math.hypot(dx, dz) || 1;
+        a.vx = a.vx * 0.6 + (dx / d) * spd * 0.4; a.vz = a.vz * 0.6 + (dz / d) * spd * 0.4;
+        a.x += a.vx; a.z += a.vz; projectOut(a);
+
+        if (bd2 < 0.6) { a.cash += (!reserveOn && era >= 120 && vault <= 10) ? 2 : 24; coins[bci] = spawnCoin(); }
+
+        if (a.role !== 'norm' && era >= 35 && a.cd === 0 && db < 2.45) {
+          const floor = reserveOn ? Math.max(950, 2400 * resPct) : (era === 35 ? 900 : 0);
+          if (vault - floor > 30 && (!reserveOn || a.role === 'builder')) {
+            const ln = Math.min(vault - floor, (!reserveOn && era >= 120) ? 120 : 65);
+            vault -= ln;
+            if (!reserveOn && era >= 120) { const ty = agents[a.id % 3]; a.cash += ln * 0.12; ty.cash += ln * 1.25; }
+            else a.cash += ln;
+            a.cd = 20; beams.push({ x1: 0, z1: 0, x2: a.x, z2: a.z, col: '#FF2E63', ttl: 14 });
+          }
+        }
+      }
+
+      const liv = agents.filter((a) => a.alive);
+      for (let k = 0; k < 3; k++) {
+        for (let i = 0; i < liv.length; i++) {
+          for (let j = i + 1; j < liv.length; j++) {
+            const a = liv[i], b = liv[j], md = 0.66;
+            const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz) || 0.001;
+            if (dist < md) {
+              const p = (md - dist) * 0.5;
+              a.x -= (dx / dist) * p; a.z -= (dz / dist) * p; b.x += (dx / dist) * p; b.z += (dz / dist) * p;
+              projectOut(a); projectOut(b);
+            }
+          }
+        }
+      }
+    }
+
+    function draw() {
+      stepSim();
+      ctx.fillStyle = '#162E4A'; ctx.fillRect(0, 0, 720, 720);
+      ctx.fillStyle = '#365314'; ctx.fillRect(22, 22, 676, 676);
+      ctx.fillStyle = '#1E293B';
+      for (const r of [-8.45, -3.3, 3.3, 8.45]) { ctx.fillRect(toPx(r) - 24, 22, 48, 676); ctx.fillRect(22, toPx(r) - 24, 676, 48); }
+      ctx.fillStyle = '#64748B'; ctx.fillRect(toPx(-2.5), toPx(-2.5), 5 * 37.5, 5 * 37.5);
+      for (const [bx, bz, hw, hd] of BLOCKS) {
+        ctx.fillStyle = '#3F6212'; ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.5;
+        ctx.fillRect(toPx(bx - hw + 0.15), toPx(bz - hd + 0.15), (hw * 2 - 0.3) * 37.5, (hd * 2 - 0.3) * 37.5);
+        ctx.strokeRect(toPx(bx - hw + 0.15), toPx(bz - hd + 0.15), (hw * 2 - 0.3) * 37.5, (hd * 2 - 0.3) * 37.5);
+      }
+
+      // Central Transparent Glass Bank Vault + Gold Bars!
+      ctx.beginPath(); ctx.arc(360, 360, 50, 0, Math.PI * 2);
+      ctx.fillStyle = vault <= 15 ? 'rgba(185, 28, 28, 0.45)' : 'rgba(56, 189, 248, 0.25)';
+      ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = vault <= 15 ? '#EF4444' : '#38BDF8'; ctx.stroke();
+      const bars = Math.max(0, Math.min(12, Math.round((vault / 2400) * 12)));
+      for (let bi = 0; bi < bars; bi++) {
+        const bx = 342 + (bi % 3) * 13, by = 374 - Math.floor(bi / 3) * 9;
+        ctx.fillStyle = '#FACC15'; ctx.fillRect(bx, by, 11, 7);
+      }
+      ctx.fillStyle = '#FFF'; ctx.font = 'bold 11px Consolas'; ctx.textAlign = 'center';
+      ctx.fillText(vault <= 15 ? 'EMPTY $0!' : ('$' + Math.round(vault)), 360, 324);
+
+      for (const c of coins) { ctx.beginPath(); ctx.arc(toPx(c.x), toPx(c.z), 5.5, 0, Math.PI * 2); ctx.fillStyle = '#FACC15'; ctx.fill(); }
+      for (const b of beams) { ctx.beginPath(); ctx.moveTo(toPx(b.x1), toPx(b.z1)); ctx.lineTo(toPx(b.x2), toPx(b.z2)); ctx.strokeStyle = b.col; ctx.lineWidth = 3.5; ctx.stroke(); }
+
+      for (const a of agents) {
+        if (!a.alive) continue;
+        const px = toPx(a.x), pz = toPx(a.z);
+        const isTyc = a.isTycoon && era >= 120 && !reserveOn;
+        const rad = isTyc ? 15 : 10.5;
+        const col = a.role === 'norm' ? '#22C55E' : (a.role === 'builder' ? '#38BDF8' : (isTyc ? '#FACC15' : '#FF2E63'));
+        ctx.beginPath(); ctx.arc(px, pz, rad, 0, Math.PI * 2);
+        ctx.fillStyle = '#0F172A'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+        ctx.font = (isTyc ? '15px' : '12px') + ' Segoe UI Emoji'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(a.role === 'norm' ? '👷' : (a.role === 'builder' ? '💼' : (isTyc ? '🎩' : '🤑')), px, pz + 1);
+      }
+
+      const liv = agents.filter((a) => a.alive);
+      const nw = agents.map((a) => a.alive ? (a.cash + a.dep) : 0).sort((x, y) => y - x);
+      const tot = nw.reduce((s, v) => s + v, 0) || 1;
+      const top3 = (((nw[0] || 0) + (nw[1] || 0) + (nw[2] || 0)) / tot * 100).toFixed(1);
+      const norms = agents.filter((a) => a.role === 'norm');
+      const nAvg = Math.round(norms.reduce((s, a) => s + (a.alive ? (a.cash + a.dep) : 0), 0) / Math.max(1, norms.length));
+
+      document.getElementById('stVault').textContent = '$' + Math.round(vault);
+      document.getElementById('stVault').style.color = vault <= 15 ? '#EF4444' : '#FACC15';
+      document.getElementById('stAlive').textContent = liv.length + '/48';
+      document.getElementById('stTop3').textContent = top3 + '%';
+      document.getElementById('stNorm').textContent = '$' + nAvg;
+      requestAnimationFrame(draw);
+    }
+    rebuild(); draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feral Neurons — Experiment #04 Interactive Lab (100 AI Drivers & Roundabouts)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #080C16; color: #F8FAFC; font-family: "Segoe UI", Inter, system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { background: #0D1526; border-bottom: 1.5px solid rgba(56,189,248,0.3); padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .topbar a { color: #38BDF8; text-decoration: none; font-weight: 800; font-size: 14px; }
+    .topbar .yt-pill { background: #FF2E63; color: #FFF; padding: 7px 16px; border-radius: 999px; font-weight: 900; }
+    .main { flex: 1; display: flex; flex-wrap: wrap; padding: 18px; gap: 20px; justify-content: center; align-items: flex-start; }
+    .board-wrap { flex: 1 1 520px; max-width: 740px; display: flex; flex-direction: column; align-items: center; background: #0D1526; border: 2px solid rgba(56,189,248,0.35); border-radius: 22px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); }
+    canvas { background: #1E293B; border-radius: 16px; border: 3px solid #334155; width: 100%; max-width: 700px; height: auto; }
+    .panel { width: 100%; max-width: 395px; background: #0F172A; border: 2px solid rgba(255,255,255,0.12); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+    h1 { font-size: 22px; font-weight: 900; }
+    .brand { color: #4ADE80; }
+    .sub { color: #38BDF8; font-family: Consolas, monospace; font-size: 13px; font-weight: 800; }
+    .stats { background: #090D16; border: 1.5px solid #1E293B; border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box span { display: block; font-size: 12px; color: #94A3B8; font-weight: 700; }
+    .stat-box strong { font-size: 21px; font-family: Consolas, monospace; }
+    .ctrl { display: flex; flex-direction: column; gap: 5px; }
+    .ctrl label { font-size: 13px; font-weight: 800; color: #CBD5E1; display: flex; justify-content: space-between; }
+    input[type="range"] { accent-color: #38BDF8; width: 100%; cursor: pointer; }
+    .btn { border: none; border-radius: 12px; padding: 12px 15px; font-weight: 900; font-size: 14px; cursor: pointer; }
+    .btn-round { background: #22C55E; color: #052E16; }
+    .btn-lights { background: #FACC15; color: #090D16; }
+    .btn-era { background: #1E293B; color: #F8FAFC; border: 1.5px solid #38BDF8; flex: 1; font-size: 12.5px; padding: 9px; }
+    .legend { display: flex; gap: 14px; margin-top: 10px; font-size: 13.5px; font-weight: 800; flex-wrap: wrap; justify-content: center; }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <a href="../">← All Feral Neurons Experiments</a>
+    <a class="yt-pill" href="https://www.youtube.com/@FeralNeurons?sub_confirmation=1" target="_blank" rel="noopener">🔔 Subscribe @FeralNeurons</a>
+  </nav>
+  <div class="main">
+    <div class="board-wrap">
+      <canvas id="road" width="720" height="720"></canvas>
+      <div class="legend">
+        <span style="color:#22C55E">🟢 🚐 Polite Norm Van</span>
+        <span style="color:#FF2E63">🔴 🏎️ Neural Sports Car</span>
+        <span style="color:#FACC15">🟡 🚛 Freight Truck</span>
+        <span style="color:#F97316">💥 Crash Spark</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div>
+        <div class="sub">@FERALNEURONS • EXPERIMENT #04 SANDBOX</div>
+        <h1>100 AI DRIVERS &amp; <span class="brand">ROUNDABOUTS</span></h1>
+      </div>
+      <div class="stats">
+        <div class="stat-box"><span>TRAFFIC MODE</span><strong id="stMode" style="color:#38BDF8">AI VORTEX</strong></div>
+        <div class="stat-box"><span>CARS CROSSED</span><strong id="stCross" style="color:#4ADE80">0</strong></div>
+        <div class="stat-box"><span>TOTAL CRASHES</span><strong id="stCrash" style="color:#FF2E63">0</strong></div>
+        <div class="stat-box"><span>NORM DELIVERIES</span><strong id="stNorm" style="color:#FACC15">0</strong></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-era" onclick="setMode('gen_1')">Gen 1 (Chaos)</button>
+        <button class="btn btn-era" onclick="setMode('gen_35')">Gen 35 (Bullies)</button>
+        <button class="btn btn-era" onclick="setMode('gen_120')">Gen 120 (AI Vortex)</button>
+      </div>
+      <button class="btn btn-lights" onclick="setMode('lights')">
+        🚦 INSTALL 4-WAY RED/GREEN TRAFFIC LIGHTS
+      </button>
+      <button class="btn btn-round" onclick="setMode('roundabout')">
+        🔄 INSTALL GUIDED ROUNDABOUT ISLAND
+      </button>
+      <div class="ctrl">
+        <label><span>🚀 Speed Limit Multiplier</span><span id="lblSpd">1.0x</span></label>
+        <input id="slSpd" type="range" min="6" max="18" value="10" oninput="updateLabels()" />
+      </div>
+      <button class="btn" style="background:#38BDF8; color:#08101D" onclick="rebuild()">
+        ⚡ RESET COUNTERS &amp; RESPAWN TRAFFIC
+      </button>
+      <p style="font-size:12.5px; color:#94A3B8; line-height:1.45;">
+        <strong>Compare live:</strong> Switch between <em>Gen 1 Chaos</em>, <em>4-Way Traffic Lights</em> (safe, 0 crashes, but watch half the cars sit idle at red lights!), and <em>Guided Roundabout Island</em> (continuous counter-clockwise flow with zero stops!).
+      </p>
+    </div>
+  </div>
+  <script>
+    const cv = document.getElementById('road');
+    const ctx = cv.getContext('2d');
+    let mode = 'gen_120', tick = 0, crossed = 0, crashes = 0, normTrips = 0;
+    let cars = [], sparks = [];
+    const CURBS = [[-6.1,-6.1,3.45,3.45],[6.1,-6.1,3.45,3.45],[-6.1,6.1,3.45,3.45],[6.1,6.1,3.45,3.45]];
+    const LANES = [[-1.15,-8.8,-1.15,9.1,0],[1.15,8.8,1.15,-9.1,Math.PI],[-8.8,1.15,9.1,1.15,Math.PI/2],[8.8,-1.15,-9.1,-1.15,-Math.PI/2]];
+    const toPx = (v) => 360 + v * 37.5;
+
+    function updateLabels() { document.getElementById('lblSpd').textContent = (parseInt(document.getElementById('slSpd').value, 10) / 10).toFixed(1) + 'x'; }
+    function setMode(m) {
+      mode = m;
+      const names = { gen_1: 'GEN 1 CHAOS', gen_35: 'GEN 35 BULLY', gen_120: 'AI VORTEX', lights: '4-WAY LIGHTS', roundabout: 'ROUNDABOUT' };
+      document.getElementById('stMode').textContent = names[m] || m;
+      rebuild();
+    }
+    function projectRoad(c) {
+      c.x = Math.max(-9.1, Math.min(9.1, c.x)); c.z = Math.max(-9.1, Math.min(9.1, c.z));
+      if (mode === 'roundabout') {
+        const r = Math.hypot(c.x, c.z);
+        if (r < 1.12) { c.x = (c.x / (r || 1)) * 1.12; c.z = (c.z / (r || 1)) * 1.12; }
+      }
+      for (const [bx, bz, hw, hd] of CURBS) {
+        const dx = c.x - bx, dz = c.z - bz;
+        if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+          if (hw - Math.abs(dx) < hd - Math.abs(dz)) c.x = bx + (dx >= 0 ? hw : -hw);
+          else c.z = bz + (dz >= 0 ? hd : -hd);
+        }
+      }
+    }
+    function rebuild() {
+      updateLabels(); crossed = 0; crashes = 0; normTrips = 0; tick = 0; cars = []; sparks = [];
+      for (let i = 0; i < 32; i++) {
+        const isNorm = i >= 24, isTruck = !isNorm && i % 6 === 0;
+        const d = i % 4, q = Math.floor(i / 4), sh = ((q % 2) - 0.5) * 0.8;
+        const [sx, sz, tx, tz, byaw] = LANES[d];
+        cars.push({
+          id: i, isNorm, isTruck, dir: d, sh,
+          x: d < 2 ? sx + sh : sx + q * 1.3 * (d === 2 ? 1 : -1),
+          z: d < 2 ? sz + q * 1.3 * (d === 0 ? 1 : -1) : sz + sh,
+          tx: d < 2 ? tx + sh : tx, tz: d < 2 ? tz : tz + sh,
+          vx: 0, vz: 0, yaw: byaw, crashT: 0
+        });
+      }
+    }
+    function respawn(c) {
+      const [sx, sz, , , byaw] = LANES[c.dir];
+      c.x = c.dir < 2 ? sx + c.sh : sx; c.z = c.dir < 2 ? sz : sz + c.sh;
+      c.vx = 0; c.vz = 0; c.yaw = byaw;
+    }
+    function stepSim() {
+      tick++;
+      const mult = parseInt(document.getElementById('slSpd').value, 10) / 10;
+      const cyc = tick % 120, nsGrn = cyc < 46, ewGrn = cyc >= 60 && cyc < 106;
+      sparks = sparks.filter((s) => --s.ttl > 0);
+
+      for (const c of cars) {
+        if (c.crashT > 0) { c.crashT--; if (c.crashT === 0) respawn(c); continue; }
+        const dx = c.tx - c.x, dz = c.tz - c.z, dg = Math.hypot(dx, dz);
+        if (dg < 0.85) { crossed++; if (c.isNorm) normTrips++; respawn(c); continue; }
+        const ux = dx / dg, uz = dz / dg, rc = Math.hypot(c.x, c.z);
+        let brake = false;
+        for (const o of cars) {
+          if (o === c) continue;
+          const odx = o.x - c.x, odz = o.z - c.z;
+          const ahead = odx * ux + odz * uz, side = Math.abs(odx * (-uz) + odz * ux);
+          const same = o.dir === c.dir || (rc < 2.6 && (mode === 'gen_120' || mode === 'roundabout'));
+          if (same && ahead > 0 && ahead < 1.35 && side < 0.6 && mode !== 'gen_1') { brake = true; break; }
+          if (c.isNorm && mode === 'gen_35' && !o.isNorm && rc > 2.2 && rc < 3.9 && Math.hypot(o.x, o.z) < 2.9) { brake = true; break; }
+        }
+        if (mode === 'lights') {
+          const isNs = c.dir < 2, red = isNs ? !nsGrn : !ewGrn;
+          const app = (c.dir === 0 && c.z > -8 && c.z < -2.35) || (c.dir === 1 && c.z > 2.35 && c.z < 8) || (c.dir === 2 && c.x > -8 && c.x < -2.35) || (c.dir === 3 && c.x > 2.35 && c.x < 8);
+          if (red && app) brake = true;
+        }
+        let sx = ux, sz = uz, spd = (c.isNorm ? 0.11 : 0.145) * mult;
+        if (mode === 'gen_1') {
+          const w = Math.sin(tick * 0.12 + c.id * 1.7) * 0.4;
+          sx = ux * Math.cos(w) - uz * Math.sin(w); sz = ux * Math.sin(w) + uz * Math.cos(w);
+        } else if ((mode === 'gen_120' || mode === 'roundabout') && rc < 3.05) {
+          const rr = Math.max(0.4, rc), tx = c.z / rr, tz = -c.x / rr;
+          const ring = mode === 'roundabout' ? 1.78 : 1.56, push = (ring - rr) * 0.52;
+          const rx = tx + (c.x / rr) * push, rz = tz + (c.z / rr) * push;
+          const wEx = (c.x * ux + c.z * uz) > -0.15 ? 0.78 : 0.26;
+          sx = rx * (1 - wEx) + ux * wEx; sz = rz * (1 - wEx) + uz * wEx;
+          const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
+          spd = (mode === 'roundabout' ? 0.165 : 0.14) * mult;
+        }
+        if (brake && !(mode === 'gen_35' && !c.isNorm)) spd = 0;
+        c.vx = c.vx * 0.52 + sx * spd * 0.48; c.vz = c.vz * 0.52 + sz * spd * 0.48;
+        c.x += c.vx; c.z += c.vz; projectRoad(c);
+        if (Math.hypot(c.vx, c.vz) > 0.01) c.yaw = Math.atan2(c.vx, c.vz);
+      }
+
+      for (let p = 0; p < 4; p++) {
+        for (let i = 0; i < cars.length; i++) {
+          for (let j = i + 1; j < cars.length; j++) {
+            const a = cars[i], b = cars[j], md = 0.88;
+            const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz) || 0.001;
+            if (dist < md) {
+              if (p === 0 && a.dir !== b.dir && (mode === 'gen_1' || mode === 'gen_35') && a.crashT === 0 && b.crashT === 0) {
+                a.crashT = 18; b.crashT = 18; crashes++;
+                sparks.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, ttl: 18 });
+              }
+              const ov = (md - dist) * 0.5;
+              a.x -= (dx / dist) * ov; a.z -= (dz / dist) * ov; b.x += (dx / dist) * ov; b.z += (dz / dist) * ov;
+              projectRoad(a); projectRoad(b);
+            }
+          }
+        }
+      }
+    }
+
+    function draw() {
+      stepSim();
+      const cyc = tick % 120, nsGrn = cyc < 46, ewGrn = cyc >= 60 && cyc < 106;
+      ctx.fillStyle = '#1E293B'; ctx.fillRect(0, 0, 720, 720);
+      for (const [bx, bz, hw, hd] of CURBS) {
+        ctx.fillStyle = '#365314'; ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 4;
+        ctx.fillRect(toPx(bx - hw), toPx(bz - hd), hw * 2 * 37.5, hd * 2 * 37.5);
+        ctx.strokeRect(toPx(bx - hw), toPx(bz - hd), hw * 2 * 37.5, hd * 2 * 37.5);
+      }
+      ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.5;
+      for (const s of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(360, toPx(s * 2.65)); ctx.lineTo(360, toPx(s * 9.2)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toPx(s * 2.65), 360); ctx.lineTo(toPx(s * 9.2), 360); ctx.stroke();
+      }
+      if (mode === 'gen_120' || mode === 'roundabout') {
+        ctx.beginPath(); ctx.arc(360, 360, 64, 0, Math.PI * 2);
+        ctx.strokeStyle = mode === 'roundabout' ? 'rgba(74,222,128,0.4)' : 'rgba(56,189,248,0.35)';
+        ctx.lineWidth = 16; ctx.stroke();
+      }
+      if (mode === 'roundabout') {
+        ctx.beginPath(); ctx.arc(360, 360, 38, 0, Math.PI * 2);
+        ctx.fillStyle = '#16A34A'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#E2E8F0'; ctx.stroke();
+      }
+      if (mode === 'lights') {
+        for (const [lx, lz, g] of [[-2.6,-2.6,nsGrn],[2.6,2.6,nsGrn],[-2.6,2.6,ewGrn],[2.6,-2.6,ewGrn]]) {
+          ctx.beginPath(); ctx.arc(toPx(lx), toPx(lz), 11, 0, Math.PI * 2);
+          ctx.fillStyle = g ? '#22C55E' : '#EF4444'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#090D16'; ctx.stroke();
+        }
+      }
+      for (const c of cars) {
+        ctx.save(); ctx.translate(toPx(c.x), toPx(c.z)); ctx.rotate(-c.yaw);
+        ctx.fillStyle = c.crashT > 0 ? '#F97316' : (c.isNorm ? '#22C55E' : (c.isTruck ? '#FACC15' : '#FF2E63'));
+        ctx.strokeStyle = '#090D16'; ctx.lineWidth = 2;
+        ctx.fillRect(-9, -14, 18, 28); ctx.strokeRect(-9, -14, 18, 28);
+        ctx.fillStyle = '#BAE6FD'; ctx.fillRect(-7, 4, 14, 6);
+        ctx.restore();
+      }
+      for (const s of sparks) {
+        ctx.beginPath(); ctx.arc(toPx(s.x), toPx(s.z), 16, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(249,115,22,0.75)'; ctx.fill();
+      }
+      document.getElementById('stCross').textContent = crossed;
+      document.getElementById('stCrash').textContent = crashes;
+      document.getElementById('stNorm').textContent = normTrips;
+      requestAnimationFrame(draw);
+    }
+    setMode('gen_120'); draw();
+  </script>
+</body>
+</html>

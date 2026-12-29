@@ -13,7 +13,7 @@
       min-height: 100vh;
       padding: 40px 20px 64px;
     }
-    .container { max-width: 1060px; margin: 0 auto; }
+    .container { max-width: 1120px; margin: 0 auto; }
     .hero {
       display: flex;
       flex-direction: column;
@@ -23,33 +23,15 @@
       padding-bottom: 38px;
       border-bottom: 1px solid rgba(255,255,255,0.12);
     }
-    .logo {
-      width: 118px;
-      height: 118px;
-      border-radius: 50%;
-      border: 4px solid #38BDF8;
-      box-shadow: 0 0 36px rgba(56, 189, 248, 0.45);
-    }
-    .tag {
-      color: #38BDF8;
-      font-family: Consolas, monospace;
-      font-weight: 800;
-      font-size: 14px;
-      letter-spacing: 1.8px;
-    }
+    .logo { width: 118px; height: 118px; border-radius: 50%; border: 4px solid #38BDF8; box-shadow: 0 0 36px rgba(56,189,248,0.45); }
+    .tag { color: #38BDF8; font-family: Consolas, monospace; font-weight: 800; font-size: 14px; letter-spacing: 1.8px; }
     h1 { font-size: clamp(32px, 5vw, 52px); font-weight: 900; line-height: 1.08; }
     h1 span { color: #FF2E63; }
-    .lead { max-width: 680px; color: #CBD5E1; font-size: 18px; line-height: 1.5; }
+    .lead { max-width: 700px; color: #CBD5E1; font-size: 18px; line-height: 1.5; }
     .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      font-weight: 900;
-      font-size: 15px;
-      padding: 13px 24px;
-      border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      font-weight: 900; font-size: 15px; padding: 13px 24px; border-radius: 999px;
       transition: transform 0.15s, box-shadow 0.15s;
     }
     .btn:hover { transform: translateY(-2px); }
@@ -57,10 +39,11 @@
     .btn-gh { background: #1E293B; color: #F8FAFC; border: 2px solid #38BDF8; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
       gap: 26px;
       margin-top: 40px;
     }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
     .card {
       background: rgba(15, 23, 42, 0.92);
       border: 2.5px solid rgba(56, 189, 248, 0.35);
@@ -73,52 +56,22 @@
       box-shadow: 0 18px 46px rgba(0,0,0,0.6);
     }
     .card.ep2 { border-color: rgba(255, 46, 99, 0.55); }
+    .card.ep3 { border-color: rgba(250, 204, 21, 0.6); }
+    .card.ep4 { border-color: rgba(74, 222, 128, 0.6); }
     .ep-pill {
-      display: inline-block;
-      font-family: Consolas, monospace;
-      font-size: 13px;
-      font-weight: 900;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: #38BDF8;
-      margin-bottom: 10px;
+      display: inline-block; font-family: Consolas, monospace; font-size: 13px; font-weight: 900;
+      padding: 5px 12px; border-radius: 999px; background: rgba(56, 189, 248, 0.16); color: #38BDF8; margin-bottom: 10px;
     }
     .card.ep2 .ep-pill { background: rgba(255, 46, 99, 0.18); color: #FF2E63; }
+    .card.ep3 .ep-pill { background: rgba(250, 204, 21, 0.18); color: #FACC15; }
+    .card.ep4 .ep-pill { background: rgba(74, 222, 128, 0.18); color: #4ADE80; }
     .card h2 { font-size: 24px; font-weight: 900; line-height: 1.22; }
     .card p { color: #CBD5E1; font-size: 15.5px; line-height: 1.5; margin-top: 10px; }
-    .specs {
-      background: #090D16;
-      border-radius: 14px;
-      padding: 12px 16px;
-      font-family: Consolas, monospace;
-      font-size: 13px;
-      color: #FACC15;
-      line-height: 1.6;
-    }
+    .specs { background: #090D16; border-radius: 14px; padding: 12px 16px; font-family: Consolas, monospace; font-size: 13px; color: #FACC15; line-height: 1.6; }
     .card-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-    .btn-play {
-      flex: 1;
-      justify-content: center;
-      background: #22C55E;
-      color: #052E16;
-      border-radius: 14px;
-      padding: 13px 16px;
-    }
-    .btn-code {
-      justify-content: center;
-      background: #1E293B;
-      color: #E2E8F0;
-      border: 1.5px solid rgba(255,255,255,0.2);
-      border-radius: 14px;
-      padding: 13px 16px;
-    }
-    footer {
-      text-align: center;
-      margin-top: 54px;
-      color: #64748B;
-      font-size: 14px;
-    }
+    .btn-play { flex: 1; justify-content: center; background: #22C55E; color: #052E16; border-radius: 14px; padding: 13px 16px; }
+    .btn-code { justify-content: center; background: #1E293B; color: #E2E8F0; border: 1.5px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 13px 16px; }
+    footer { text-align: center; margin-top: 54px; color: #64748B; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -141,6 +94,46 @@
     </header>
 
     <main class="grid">
+      <!-- EPISODE 04 -->
+      <article class="card ep4">
+        <div>
+          <span class="ep-pill">EXPERIMENT #04 • TRAFFIC &amp; EMERGENCE</span>
+          <h2>🚗🔄 100 AI Drivers &amp; Emergent Roundabouts</h2>
+          <p>
+            100 neural drivers dropped onto a 4-way crossroads with zero stop signs and zero traffic lights. After 100 crashes, they spontaneously reinvented the counter-clockwise roundabout—and beat 4-way traffic lights!
+          </p>
+        </div>
+        <div class="specs">
+          • Vehicles: Polite Norm Vans, Neural Sports Cars &amp; Freight Trucks<br />
+          • Modes: Gen 1 Chaos • Road Bullies • AI Vortex<br />
+          • Showdown: 4-Way Red/Green Lights vs. Guided Roundabout
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-play" href="ep04/">▶ Play Live Simulator</a>
+          <a class="btn btn-code" href="https://github.com/abrahamvl81-ops/feral-neurons-labs/tree/main/ep04" target="_blank" rel="noopener">🐍 Python Kit</a>
+        </div>
+      </article>
+
+      <!-- EPISODE 03 -->
+      <article class="card ep3">
+        <div>
+          <span class="ep-pill">EXPERIMENT #03 • BANKING &amp; BAILOUTS</span>
+          <h2>🏦🎩 The Central Bank Vault &amp; Bank Run</h2>
+          <p>
+            48 AIs share a transparent glass Central Bank vault. Honest workers deposit wages for 5% interest—until 3 Wall Street Tycoons drain every gold bar to $0 and loot an emergency money-printing bailout!
+          </p>
+        </div>
+        <div class="specs">
+          • Brains: 48 Agents (6 Savers • 12 Builders • 30 Borrowers)<br />
+          • Failed Fix: Printing +$2,200 Emergency Bailout Cash<br />
+          • Winning Law: 40% Protected Reserve + Building Collateral
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-play" href="ep03/">▶ Play Live Simulator</a>
+          <a class="btn btn-code" href="https://github.com/abrahamvl81-ops/feral-neurons-labs/tree/main/ep03" target="_blank" rel="noopener">🐍 Python Kit</a>
+        </div>
+      </article>
+
       <!-- EPISODE 02 -->
       <article class="card ep2">
         <div>
