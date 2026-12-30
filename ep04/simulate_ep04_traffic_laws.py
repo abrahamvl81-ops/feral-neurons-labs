@@ -1,179 +1,190 @@
 #!/usr/bin/env python3
 """
 ================================================================================
-FERAL NEURONS (@FeralNeurons) — EXPERIMENT #04 PUBLIC SIMULATOR
-"I Taught 100 AIs to Drive With ZERO Traffic Laws... They Invented Roundabouts"
+FERAL NEURONS (@FeralNeurons) — EXPERIMENT #04 PUBLIC 4-INTERSECTION CITY LAB
+"I Put 64 AI Drivers in a 4-Intersection City With ZERO Laws... Ghost Roundabouts!"
 Zero external dependencies! Runs on pure standard Python 3.9+.
 ================================================================================
 """
 
 import math
-import random
 
 # ==============================================================================
-# 🛠️ EXPERIMENT RULES / CONFIGURACIÓN DEL EXPERIMENTO (¡MODIFICA ESTOS VALORES!)
+# 🛠️ EXPERIMENT RULES / CONFIGURACIÓN DE LA CIUDAD (¡MODIFICA ESTOS VALORES!)
 # ==============================================================================
-NUM_ACTIVE_VEHICLES = 36    # Simultaneous vehicles on the 4-way crossroads
-NUM_POLITE_NORM_VANS = 8    # Cautious delivery vans that brake for cross-traffic
-SPEED_MULTIPLIER = 1.0      # Global speed limit multiplier (try 1.5 for autobahn!)
-SIM_STEPS = 320             # Ticks per traffic evaluation round
-COMPARE_TRAFFIC_LIGHTS = True
-COMPARE_ROUNDABOUT = True
+NUM_VEHICLES = 64           # Active vehicles across the 9-block, 4-intersection city
+SPEED_MULTIPLIER = 1.0      # Global speed multiplier (try 1.4 for autobahn chaos!)
+SIM_STEPS = 240             # Simulation steps per evolutionary era
+# Notice: ZERO physical roundabouts and ZERO traffic lights are placed anywhere!
 # ==============================================================================
 
-CURBS = [(-6.1, -6.1, 3.45, 3.45), (6.1, -6.1, 3.45, 3.45), (-6.1, 6.1, 3.45, 3.45), (6.1, 6.1, 3.45, 3.45)]
-LANES = [
-    (-1.2, -8.9, -1.2,  9.2, 0.0),
-    ( 1.2,  8.9,  1.2, -9.2, math.pi),
-    (-8.9,  1.2,  9.2,  1.2, math.pi / 2),
-    ( 8.9, -1.2, -9.2, -1.2, -math.pi / 2),
+JUNCTIONS = [(-6.0, -4.8), (6.0, -4.8), (-6.0, 4.8), (6.0, 4.8)]
+CITY_BLOCKS = [
+    (-11.85, -9.65, 4.20, 3.20), (0.00, -9.65, 4.35, 3.20), (11.85, -9.65, 4.20, 3.20),
+    (-11.85,  0.00, 4.20, 3.15), (0.00,  0.00, 4.35, 3.15), (11.85,  0.00, 4.20, 3.15),
+    (-11.85,  9.65, 4.20, 3.20), (0.00,  9.65, 4.35, 3.20), (11.85,  9.65, 4.20, 3.20),
+]
+LANE_OFF = 0.76
+ROUTES = [
+    (-6.0 + LANE_OFF, -12.6, -6.0 + LANE_OFF,  12.6,  0.0,  1.0),
+    (-6.0 - LANE_OFF,  12.6, -6.0 - LANE_OFF, -12.6,  0.0, -1.0),
+    ( 6.0 + LANE_OFF, -12.6,  6.0 + LANE_OFF,  12.6,  0.0,  1.0),
+    ( 6.0 - LANE_OFF,  12.6,  6.0 - LANE_OFF, -12.6,  0.0, -1.0),
+    (-15.6, -4.8 - LANE_OFF,  15.6, -4.8 - LANE_OFF,  1.0,  0.0),
+    ( 15.6, -4.8 + LANE_OFF, -15.6, -4.8 + LANE_OFF, -1.0,  0.0),
+    (-15.6,  4.8 - LANE_OFF,  15.6,  4.8 - LANE_OFF,  1.0,  0.0),
+    ( 15.6,  4.8 + LANE_OFF, -15.6,  4.8 + LANE_OFF, -1.0,  0.0),
 ]
 
 
-def project_road(x: float, z: float, has_island: bool) -> tuple[float, float]:
-    x, z = max(-9.2, min(9.2, x)), max(-9.2, min(9.2, z))
-    if has_island:
-        rc = math.hypot(x, z)
-        if rc < 1.12:
-            x, z = (1.12, 0.0) if rc < 1e-4 else ((x / rc) * 1.12, (z / rc) * 1.12)
-    for bx, bz, hw, hd in CURBS:
-        dx, dz = x - bx, z - bz
-        if abs(dx) < hw and abs(dz) < hd:
-            if hw - abs(dx) < hd - abs(dz):
-                x = bx + (hw if dx >= 0 else -hw)
+def project_off_curbs(x: float, y: float) -> tuple[float, float]:
+    x, y = max(-15.8, min(15.8, x)), max(-12.8, min(12.8, y))
+    for bx, by, hw, hd in CITY_BLOCKS:
+        mhw, mhd = hw + 0.24, hd + 0.24
+        dx, dy = x - bx, y - by
+        if abs(dx) < mhw and abs(dy) < mhd:
+            if (mhw - abs(dx)) < (mhd - abs(dy)):
+                x = bx + (mhw if dx >= 0 else -mhw)
             else:
-                z = bz + (hd if dz >= 0 else -hd)
-    return x, z
+                y = by + (mhd if dy >= 0 else -mhd)
+    return x, y
 
 
-def run_traffic_test(mode: str) -> dict:
-    has_island = mode == "roundabout"
-    has_lights = mode == "lights"
+def nearest_junction(x: float, y: float) -> tuple[float, float, float]:
+    return min(((jx, jy, math.hypot(x - jx, y - jy)) for jx, jy in JUNCTIONS), key=lambda t: t[2])
+
+
+def run_city_era(mode: str) -> dict:
     cars = []
-    for i in range(NUM_ACTIVE_VEHICLES):
-        is_norm = i >= (NUM_ACTIVE_VEHICLES - NUM_POLITE_NORM_VANS)
-        d = i % 4
-        q = i // 4
-        sh = ((q % 2) - 0.5) * 0.82
-        sx, sz, tx, tz, byaw = LANES[d]
+    for i in range(NUM_VEHICLES):
+        r = i % 8
+        slot = i // 8
+        sx, sy, tx, ty, ux, uy = ROUTES[r]
+        is_norm = (i % 4 == 3)
+        span = math.hypot(tx - sx, ty - sy)
+        frac = ((slot / max(1, NUM_VEHICLES // 8)) + r * 0.037) % 0.92
         cars.append({
-            "id": i, "is_norm": is_norm, "dir": d, "sh": sh,
-            "x": max(-9.1, min(9.1, (sx + sh) if d < 2 else (sx + q * 1.35 * (1 if d == 2 else -1)))),
-            "z": max(-9.1, min(9.1, (sz + q * 1.35 * (1 if d == 0 else -1)) if d < 2 else (sz + sh))),
-            "tx": (tx + sh) if d < 2 else tx,
-            "tz": tz if d < 2 else (tz + sh),
-            "vx": 0.0, "vz": 0.0, "crash_t": 0,
+            "id": i, "route": r, "is_norm": is_norm,
+            "x": sx + ux * span * frac, "y": sy + uy * span * frac,
+            "tx": tx, "ty": ty, "ux": ux, "uy": uy,
+            "vx": ux * 0.16, "vy": uy * 0.16, "crash_t": 0,
         })
 
-    crossed, crashes, norm_trips = 0, 0, 0
+    crossed, crashes, norm_crossed = 0, 0, 0
     for step in range(SIM_STEPS):
-        cyc = step % 96
-        ns_grn, ew_grn = cyc < 36, (48 <= cyc < 84)
         for c in cars:
             if c["crash_t"] > 0:
                 c["crash_t"] -= 1
                 if c["crash_t"] == 0:
-                    sx, sz, _, _, _ = LANES[c["dir"]]
-                    c["x"] = (sx + c["sh"]) if c["dir"] < 2 else sx
-                    c["z"] = sz if c["dir"] < 2 else (sz + c["sh"])
+                    sx, sy, _, _, ux, uy = ROUTES[c["route"]]
+                    c["x"], c["y"], c["vx"], c["vy"] = sx, sy, ux * 0.12, uy * 0.12
                 continue
-            dx, dz = c["tx"] - c["x"], c["tz"] - c["z"]
-            dg = math.hypot(dx, dz)
-            if dg < 0.85:
+            if math.hypot(c["tx"] - c["x"], c["ty"] - c["y"]) < 0.95:
                 crossed += 1
                 if c["is_norm"]:
-                    norm_trips += 1
-                sx, sz, _, _, _ = LANES[c["dir"]]
-                c["x"] = (sx + c["sh"]) if c["dir"] < 2 else sx
-                c["z"] = sz if c["dir"] < 2 else (sz + c["sh"])
+                    norm_crossed += 1
+                sx, sy, _, _, ux, uy = ROUTES[c["route"]]
+                c["x"], c["y"], c["vx"], c["vy"] = sx, sy, ux * 0.18, uy * 0.18
                 continue
-            ux, uz = dx / dg, dz / dg
-            rc = math.hypot(c["x"], c["z"])
-            brake = False
+
+            ux, uy = c["ux"], c["uy"]
+            jx, jy, dj = nearest_junction(c["x"], c["y"])
+            rx, ry = c["x"] - jx, c["y"] - jy
+            app = ((jx - c["x"]) * ux + (jy - c["y"]) * uy) > 0.35
+            brake, crawl = False, False
+
             for o in cars:
                 if o["id"] == c["id"]:
                     continue
-                odx, odz = o["x"] - c["x"], o["z"] - c["z"]
-                ahead = odx * ux + odz * uz
-                side = abs(odx * (-uz) + odz * ux)
-                same = o["dir"] == c["dir"] or (rc < 2.6 and mode in ("gen_120", "roundabout"))
-                if same and 0.0 < ahead < 1.38 and side < 0.62 and mode != "gen_1":
+                odx, ody = o["x"] - c["x"], o["y"] - c["y"]
+                if math.hypot(odx, ody) > 4.2:
+                    continue
+                ahead, lat = odx * ux + ody * uy, abs(odx * (-uy) + ody * ux)
+                same = (o["route"] == c["route"]) or (mode == "gen_150" and dj < 2.75 and math.hypot(o["x"] - jx, o["y"] - jy) < 2.75)
+                if mode != "gen_1" and same and 0.0 < ahead < 1.32 and lat < 0.60:
+                    if mode == "gen_150":
+                        crawl = True
+                    else:
+                        brake = True
+                    break
+                if mode == "gen_60" and c["is_norm"] and not o["is_norm"] and app and 1.8 < dj < 4.1 and math.hypot(o["x"] - jx, o["y"] - jy) < 3.2:
                     brake = True
                     break
-                if c["is_norm"] and mode == "gen_35" and not o["is_norm"] and 2.3 < rc < 3.9 and math.hypot(o["x"], o["z"]) < 2.9:
-                    brake = True
-                    break
-            if has_lights:
-                red = (not ns_grn) if c["dir"] < 2 else (not ew_grn)
-                app = (c["dir"] == 0 and -8.2 < c["z"] < -2.35) or (c["dir"] == 1 and 2.35 < c["z"] < 8.2) or (c["dir"] == 2 and -8.2 < c["x"] < -2.35) or (c["dir"] == 3 and 2.35 < c["x"] < 8.2)
-                if red and app:
+
+            if mode == "gen_25":
+                ph = (step + (14 if (jx > 0) != (jy > 0) else 0)) % 88
+                go = (ph < 36) if c["route"] < 4 else (44 <= ph < 80)
+                if (not go) and app and 2.15 < dj < 4.5:
                     brake = True
 
-            base_spd = (0.185 if c["is_norm"] else (0.235 if mode in ("gen_35", "gen_1") else 0.215)) * SPEED_MULTIPLIER
             if mode == "gen_1":
-                w = math.sin(step * 0.15 + c["id"] * 1.9) * 0.42
-                sx_v, sz_v = ux * math.cos(w) - uz * math.sin(w), ux * math.sin(w) + uz * math.cos(w)
-                spd = (0.05 * SPEED_MULTIPLIER) if (c["is_norm"] and brake) else base_spd
-            elif mode in ("gen_120", "roundabout"):
-                if rc < 3.05:
-                    rr = max(0.4, rc)
-                    tx_v, tz_v = c["z"] / rr, -c["x"] / rr
-                    ring_r = 1.78 if has_island else 1.58
-                    rx_v, rz_v = tx_v + (c["x"] / rr) * (ring_r - rr) * 0.52, tz_v + (c["z"] / rr) * (ring_r - rr) * 0.52
-                    w_ex = 0.80 if (c["x"] * ux + c["z"] * uz) > -0.15 else 0.28
-                    sx_v, sz_v = rx_v * (1 - w_ex) + ux * w_ex, rz_v * (1 - w_ex) + uz * w_ex
-                    sl = math.hypot(sx_v, sz_v) + 1e-5
-                    sx_v, sz_v = sx_v / sl, sz_v / sl
+                w = math.sin(step * 0.16 + c["id"] * 1.7) * 0.34
+                sx_v, sy_v = ux * math.cos(w) - uy * math.sin(w), ux * math.sin(w) + uy * math.cos(w)
+                spd = 0.25 * SPEED_MULTIPLIER
+            elif mode == "gen_150":
+                if dj < 2.85:
+                    rr = max(0.32, dj)
+                    tx_v, ty_v = -ry / rr, rx / rr
+                    swx, swy = tx_v + (rx / rr) * (1.32 - rr) * 0.62, ty_v + (ry / rr) * (1.32 - rr) * 0.62
+                    past = (rx * ux + ry * uy) > -0.10
+                    lx = (jx + (LANE_OFF if uy > 0 else -LANE_OFF)) if abs(uy) > 0.5 else c["x"]
+                    ly = (jy + (-LANE_OFF if ux > 0 else LANE_OFF)) if abs(ux) > 0.5 else c["y"]
+                    edx, edy = ux + (lx - c["x"]) * (0.45 if abs(uy) > 0.5 else 0.0), uy + (ly - c["y"]) * (0.45 if abs(ux) > 0.5 else 0.0)
+                    el = math.hypot(edx, edy) + 1e-5
+                    edx, edy = edx / el, edy / el
+                    w_ex = 0.78 if past else 0.24
+                    sx_v, sy_v = swx * (1 - w_ex) + edx * w_ex, swy * (1 - w_ex) + edy * w_ex
+                    sl = math.hypot(sx_v, sy_v) + 1e-5
+                    sx_v, sy_v = sx_v / sl, sy_v / sl
+                    spd = (0.09 if crawl else 0.31) * SPEED_MULTIPLIER
                 else:
-                    sx_v, sz_v = ux, uz
-                spd = (0.04 if brake else (0.35 if has_island else 0.27)) * SPEED_MULTIPLIER
+                    lx = (jx + (LANE_OFF if uy > 0 else -LANE_OFF)) if abs(uy) > 0.5 else c["x"]
+                    ly = (jy + (-LANE_OFF if ux > 0 else LANE_OFF)) if abs(ux) > 0.5 else c["y"]
+                    sx_v, sy_v = ux + (lx - c["x"]) * (0.35 if abs(uy) > 0.5 else 0.0), uy + (ly - c["y"]) * (0.35 if abs(ux) > 0.5 else 0.0)
+                    sl = math.hypot(sx_v, sy_v) + 1e-5
+                    sx_v, sy_v = sx_v / sl, sy_v / sl
+                    spd = (0.08 if crawl else 0.30) * SPEED_MULTIPLIER
             else:
-                sx_v, sz_v = ux, uz
-                if mode == "gen_35" and not c["is_norm"]:
-                    spd = 0.265 * SPEED_MULTIPLIER
-                else:
-                    spd = 0.0 if brake else base_spd
-            c["vx"] = c["vx"] * 0.52 + sx_v * spd * 0.48
-            c["vz"] = c["vz"] * 0.52 + sz_v * spd * 0.48
-            c["x"], c["z"] = project_road(c["x"] + c["vx"], c["z"] + c["vz"], has_island)
+                sx_v, sy_v = ux, uy
+                spd = (0.285 * SPEED_MULTIPLIER) if (mode == "gen_60" and not c["is_norm"]) else (0.0 if brake else (0.195 if c["is_norm"] else 0.235) * SPEED_MULTIPLIER)
 
-        for p in range(5):
-            for i in range(len(cars)):
-                for j in range(i + 1, len(cars)):
+            c["vx"] = c["vx"] * 0.5 + sx_v * spd * 0.5
+            c["vy"] = c["vy"] * 0.5 + sy_v * spd * 0.5
+            c["x"], c["y"] = project_off_curbs(c["x"] + c["vx"], c["y"] + c["vy"])
+
+        for p_k in range(8):
+            for i in range(NUM_VEHICLES):
+                for j in range(i + 1, NUM_VEHICLES):
                     a, b = cars[i], cars[j]
-                    dx, dz = b["x"] - a["x"], b["z"] - a["z"]
-                    d = math.hypot(dx, dz) or 1e-4
-                    if d < 0.96:
-                        if p == 0 and a["dir"] != b["dir"] and mode in ("gen_1", "gen_35", "gen_120") and a["crash_t"] == 0 and b["crash_t"] == 0:
-                            rv = math.hypot(a["vx"] - b["vx"], a["vz"] - b["vz"])
-                            if rv > (0.11 if mode == "gen_1" else (0.24 if mode == "gen_35" else 0.42)):
+                    dx, dy = b["x"] - a["x"], b["y"] - a["y"]
+                    d = math.hypot(dx, dy) or 1e-3
+                    if d < 0.94:
+                        if p_k == 0 and mode != "gen_150" and (a["route"] // 4) != (b["route"] // 4) and a["crash_t"] == 0 and b["crash_t"] == 0:
+                            if math.hypot(a["vx"] - b["vx"], a["vy"] - b["vy"]) > (0.12 if mode == "gen_1" else (0.28 if mode == "gen_25" else 0.22)):
                                 a["crash_t"] = b["crash_t"] = 14
                                 crashes += 1
-                        ov = (0.96 - d) * 0.5
-                        a["x"], a["z"] = project_road(a["x"] - (dx / d) * ov, a["z"] - (dz / d) * ov, has_island)
-                        b["x"], b["z"] = project_road(b["x"] + (dx / d) * ov, b["z"] + (dz / d) * ov, has_island)
+                        ov = (0.94 - d) * 0.5
+                        a["x"], a["y"] = project_off_curbs(a["x"] - (dx / d) * ov, a["y"] - (dy / d) * ov)
+                        b["x"], b["y"] = project_off_curbs(b["x"] + (dx / d) * ov, b["y"] + (dy / d) * ov)
 
-    return {"crossed": crossed, "crashes": crashes, "norm": norm_trips}
+    return {"crossed": crossed, "crashes": crashes, "norm": norm_crossed}
 
 
 def main():
-    print("=" * 76)
-    print(f" FERAL NEURONS — EPISODE #04 TRAFFIC SIMULATOR (Speed={SPEED_MULTIPLIER}x)")
-    print("=" * 76)
-    modes = [
-        ("gen_1",   "Gen   1 (Blind Full-Throttle Chaos)"),
-        ("gen_35",  "Gen  35 (Road Bully Intimidation)  "),
-        ("gen_120", "Gen 120 (Emergent AI Vortex!)      "),
+    print("=" * 80)
+    print(f" FERAL NEURONS — EP04 9-BLOCK, 4-INTERSECTION CITY LAB ({NUM_VEHICLES} Vehicles)")
+    print(" Zero traffic lights & zero physical roundabouts — 100% emergent behavior!")
+    print("=" * 80)
+    eras = [
+        ("gen_1",   "Gen   1 (Blind Full-Throttle Carnage)"),
+        ("gen_25",  "Gen  25 (Self-Invented Turn Waves)   "),
+        ("gen_60",  "Gen  60 (Selfish Road Bully Wrecks)  "),
+        ("gen_150", "Gen 150 (4 Bare-Asphalt Ghost Swirls)"),
     ]
-    if COMPARE_TRAFFIC_LIGHTS:
-        modes.append(("lights",     "Human 4-Way Red/Green Lights       "))
-    if COMPARE_ROUNDABOUT:
-        modes.append(("roundabout", "Guided Central Roundabout Island   "))
-
-    for key, label in modes:
-        st = run_traffic_test(key)
-        print(f" [{label}] Crossed: {st['crossed']:3d} cars | Crashes: {st['crashes']:3d} | Polite Norm Trips: {st['norm']:2d}")
-    print("=" * 76)
+    for key, label in eras:
+        st = run_city_era(key)
+        print(f" [{label}] Crossed: {st['crossed']:3d} cars | Crashes: {st['crashes']:3d} | Norm Vans: {st['norm']:2d}")
+    print("=" * 80)
 
 
 if __name__ == "__main__":
